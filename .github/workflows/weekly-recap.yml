@@ -1,0 +1,34 @@
+name: Weekly Latam News Recap
+
+on:
+  schedule:
+    # 09:00 UTC every Monday - adjust to match SCHEDULE_DAY/SCHEDULE_TIME in .env.example
+    - cron: '0 9 * * 1'
+  workflow_dispatch: {}
+
+jobs:
+  run-recap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run news bot
+        env:
+          SENDER_EMAIL: ${{ secrets.SENDER_EMAIL }}
+          SENDER_PASSWORD: ${{ secrets.SENDER_PASSWORD }}
+          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+        run: python latam_news_bot.py
+
+      - name: Upload recap report
+        uses: actions/upload-artifact@v4
+        with:
+          name: latam-recap-${{ github.run_id }}
+          path: latam_recap_*.txt
+          retention-days: 90
