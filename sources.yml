@@ -1,0 +1,230 @@
+# Trustworthy source allowlist for the LatAm Brief agent.
+#
+# This file IS the trust model. The agent never crawls the open web and never
+# runs a search. It only reads the feeds listed here. If a source is not in this
+# file, it cannot appear in a recap.
+#
+# tier 1 = wires, multilaterals, government, primary data. Highest weight.
+# tier 2 = specialist trade and industry press. Strong on detail.
+# tier 3 = regional general press. Useful for breadth, weaker on verification.
+#          Capped at 2 items per recap.
+#
+# Every item must match a geography term. Geography includes demonyms, because
+# headlines say "Brazilian fintech" far more often than they say "Brazil".
+#
+# It must also match a theme signal, UNLESS the source is topic_scoped, meaning
+# its feed query already pins the subject and cannot return off-topic material.
+# RSS summaries are often just the headline repeated, so demanding an explicit
+# theme keyword in twelve words throws away most of a specialist feed.
+#
+# Run `python scripts/validate_sources.py` before your first live run and after
+# any edit. Feeds break often and they break silently.
+
+sources:
+
+  # ---------- TIER 1: wires, multilaterals, official ----------
+
+  - name: Reuters (Latin America)
+    tier: 1
+    feed: "https://news.google.com/rss/search?q=site:reuters.com+(latin+america+OR+brazil+OR+mexico+OR+chile+OR+colombia+OR+argentina)+(trade+OR+investment+OR+tariff)&hl=en-AU&gl=AU&ceid=AU:en"
+    note: Publisher-scoped Google News query. Reuters retired most public RSS.
+
+  - name: Associated Press (Latin America)
+    tier: 1
+    feed: "https://news.google.com/rss/search?q=site:apnews.com+latin+america+(economy+OR+trade+OR+technology)&hl=en-AU&gl=AU&ceid=AU:en"
+
+  - name: MercoPress
+    tier: 1
+    feed: "https://en.mercopress.com/rss/"
+    note: South Atlantic news agency. Strong on Mercosur and trade policy.
+
+  - name: ECLAC / CEPAL
+    tier: 1
+    feed: "https://news.google.com/rss/search?q=(%22ECLAC%22+OR+%22CEPAL%22+OR+site:cepal.org)+(economy+OR+trade+OR+investment+OR+digital)&hl=en-AU&gl=AU&ceid=AU:en"
+    note: UN Economic Commission for LAC. Low volume by nature. Primary source for regional statistics.
+
+  - name: Inter-American Development Bank
+    tier: 1
+    topic_scoped: true
+    feed: "https://news.google.com/rss/search?q=site:iadb.org+(investment+OR+digital+OR+trade)&hl=en-AU&gl=AU&ceid=AU:en"
+
+  - name: DFAT and Austrade (Australia to LatAm)
+    tier: 1
+    topic_scoped: true
+    feed: "https://news.google.com/rss/search?q=(site:dfat.gov.au+OR+site:austrade.gov.au)+latin+america&hl=en-AU&gl=AU&ceid=AU:en"
+    note: Keeps the Australia corridor in view. Often low volume, which is fine.
+
+  # ---------- TIER 2: specialist trade and industry press ----------
+
+  - name: Americas Quarterly
+    tier: 2
+    feed: "https://news.google.com/rss/search?q=site:americasquarterly.org&hl=en-AU&gl=AU&ceid=AU:en"
+    note: Native RSS at /feed/ has been dead since 2019. Routed via publisher query.
+
+  - name: Rest of World
+    tier: 2
+    feed: "https://restofworld.org/feed/latest/"
+    note: Technology outside the West. Consistently good on LatAm AI and platforms.
+
+  - name: Crunchbase News
+    tier: 2
+    feed: "https://news.crunchbase.com/feed/"
+    note: High volume, mostly not LatAm. Filtered downstream for relevance.
+
+  - name: LatamList
+    tier: 2
+    topic_scoped: true
+    feed: "https://latamlist.com/feed/"
+    note: Regional startup and venture coverage.
+
+  - name: BNamericas
+    tier: 2
+    topic_scoped: true
+    feed: "https://news.google.com/rss/search?q=site:bnamericas.com+(data+center+OR+artificial+intelligence+OR+venture+capital)&hl=en-AU&gl=AU&ceid=AU:en"
+    note: Much of BNamericas sits behind a paywall. Headlines still carry signal.
+
+  - name: Datacenter Dynamics (LatAm)
+    tier: 2
+    topic_scoped: true
+    feed: "https://news.google.com/rss/search?q=site:datacenterdynamics.com+(brazil+OR+chile+OR+mexico+OR+colombia)&hl=en-AU&gl=AU&ceid=AU:en"
+    note: Best single source on the AI infrastructure build-out.
+
+  - name: Variety and Billboard (LatAm screen and music)
+    tier: 2
+    topic_scoped: true
+    feed: "https://news.google.com/rss/search?q=(site:variety.com+OR+site:billboard.com)+(latin+america+OR+brazil+OR+mexico+OR+argentina+OR+colombia)&hl=en-AU&gl=AU&ceid=AU:en"
+    note: Creative industries lane. Trade press, not reviews.
+
+  # ---------- TIER 3: regional general press ----------
+
+  - name: Rio Times
+    tier: 3
+    feed: "https://www.riotimesonline.com/feed/"
+    note: Daily regional coverage in English. Good breadth, verify all figures.
+
+  - name: Buenos Aires Herald
+    tier: 3
+    feed: "https://news.google.com/rss/search?q=site:buenosairesherald.com&hl=en-AU&gl=AU&ceid=AU:en"
+
+  - name: Brazil Journal
+    tier: 3
+    topic_scoped: true
+    feed: "https://news.google.com/rss/search?q=site:braziljournal.com+(investimento+OR+intelig%C3%AAncia+artificial)&hl=en-AU&gl=AU&ceid=AU:en"
+    note: Portuguese. The synthesis step handles translation.
+
+
+# Themes the agent scores against. Edit these to change editorial focus.
+themes:
+  trade:
+    label: Trade and market access
+    signals:
+      - tariff
+      - free trade agreement
+      - Mercosur
+      - CPTPP
+      - export
+      - supply chain
+      - critical minerals
+      - customs
+      - USMCA
+
+  ai:
+    label: AI development and digital infrastructure
+    signals:
+      - artificial intelligence
+      - data centre
+      - data center
+      - cloud region
+      - hyperscaler
+      - AI regulation
+      - compute
+      - semiconductor
+      - digital sovereignty
+
+  investment:
+    label: Investment and capital flows
+    signals:
+      - venture capital
+      - Series A
+      - Series B
+      - private equity
+      - foreign direct investment
+      - acquisition
+      - IPO
+      - unicorn
+
+  creative:
+    label: Creative industries
+    signals:
+      - film industry
+      - film festival
+      - box office
+      - streaming
+      - music industry
+      - music festival
+      - record label
+      - production incentive
+      - creative economy
+      - creative industries
+      - video game
+      - gaming studio
+      - co-production
+      - audiovisual
+
+
+# Geographies in scope. Country names and demonyms both count, because
+# headlines overwhelmingly use the adjective form.
+countries:
+  - Latin America
+  - Argentina
+  - Bolivia
+  - Brazil
+  - Chile
+  - Colombia
+  - Costa Rica
+  - Dominican Republic
+  - Ecuador
+  - El Salvador
+  - Guatemala
+  - Honduras
+  - Mexico
+  - Nicaragua
+  - Panama
+  - Paraguay
+  - Peru
+  - Uruguay
+  - Venezuela
+  # demonyms and regional terms
+  - Latin American
+  - LatAm
+  - Argentine
+  - Argentinian
+  - Bolivian
+  - Brazilian
+  - Chilean
+  - Colombian
+  - Costa Rican
+  - Ecuadorian
+  - Guatemalan
+  - Honduran
+  - Mexican
+  - Nicaraguan
+  - Panamanian
+  - Paraguayan
+  - Peruvian
+  - Uruguayan
+  - Venezuelan
+  - Mercosur
+  - Andean
+  - Amazon rainforest
+  - Sao Paulo
+  - São Paulo
+  - Buenos Aires
+  - Mexico City
+  - Bogota
+  - Bogotá
+  - Santiago
+  - Lima
+  - Montevideo
+  - Asuncion
+  - Asunción

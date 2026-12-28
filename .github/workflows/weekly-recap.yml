@@ -1,0 +1,69 @@
+name: Weekly LatAm Recap
+
+on:
+  schedule:
+    # 21:00 UTC Sunday = 07:00 Monday AEST (08:00 during AEDT).
+    # Cron is UTC only, so local time moves by an hour with daylight saving.
+    # If Monday morning delivery matters, adjust in April and October.
+    - cron: "0 21 * * 0"
+  workflow_dispatch:
+    inputs:
+      window_days:
+        description: "Days of news to look back over"
+        required: false
+        default: "7"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  recap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Collect from allowlisted sources
+        env:
+          WINDOW_DAYS: ${{ github.event.inputs.window_days || '7' }}
+        run: python scripts/fetch.py
+
+      - name: Triage and draft
+        id: draft
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python scripts/synthesise.py
+
+      - name: Open review pull request
+        if: steps.draft.outputs.week != ''
+        uses: peter-evans/create-pull-request@v6
+        with:
+          branch: recap/${{ steps.draft.outputs.week }}
+          commit-message: "Recap ${{ steps.draft.outputs.week }}"
+          title: "LatAm recap ${{ steps.draft.outputs.week }} ready for review"
+          labels: recap
+          delete-branch: true
+          add-paths: |
+            recaps/
+          body: |
+            Draft recap for **${{ steps.draft.outputs.week }}**.
+
+            ${{ steps.draft.outputs.story_count }} stories selected.
+
+            **Before you post:**
+            1. Open `${{ steps.draft.outputs.recap_path }}`
+            2. Work through the "Before publishing" block at the bottom
+            3. Delete that block
+            4. Copy the article into LinkedIn
+
+            Merging this PR archives the recap. It does not publish anything.
